@@ -1,0 +1,316 @@
+/* Localizable.strings (en) */
+
+/* Filters & Home */
+"全部" = "All";
+"RAW" = "RAW";
+"JPEG" = "JPEG";
+"選取" = "Select";
+"取消" = "Cancel";
+"全選" = "Select All";
+"取消全選" = "Deselect All";
+"確定" = "OK";
+"完成" = "Done";
+"提示" = "Notice";
+"刪除" = "Delete";
+"相機" = "Camera";
+"記憶卡" = "SD Card";
+"數位相機" = "Digital Camera";
+"手機相簿" = "Photo Library";
+"管理相片" = "Manage";
+"最近匯出成品" = "Recent Exports";
+"切換資料夾" = "Switch Folder";
+"等待連接相機或記憶卡" = "Waiting for Camera or SD Card";
+"開啟相機照片" = "Open Camera Photos";
+"開啟記憶卡" = "Open SD Card";
+"連接相機或記憶卡" = "Connect Camera or SD Card";
+"點擊直接讀取相機照片，零複製挑圖與調色" = "Tap to browse camera photos with zero-copy RAW grading";
+"點擊直接進入照片網格，零複製挑圖與調色" = "Tap to cull & grade directly from card without copying";
+"接上 USB-C 相機將自動偵測，或點擊選取記憶卡資料夾" = "Plug in a USB-C camera to auto-detect, or tap to pick an SD folder";
+"正在載入相簿…" = "Loading Photo Library…";
+"載入更多照片…" = "Loading more photos…";
+"相簿內尚無照片" = "No Photos in Library";
+"需要相簿存取權限" = "Photo Library Access Needed";
+"直接瀏覽 iPhone 相簿" = "Browse Your iPhone Photos";
+"請前往 iPhone「設定」開啟 RawDirect 的照片權限，即可在主頁直接修圖。" = "Enable Photo Library access for RawDirect in Settings to edit photos directly from Home.";
+"授權後主頁會自動顯示你的照片與 ProRAW，點擊即可直接調色。" = "Allow access to view and grade your photos and ProRAW files directly on Home.";
+"前往系統設定" = "Open Settings";
+"允許存取相簿" = "Allow Photo Access";
+"正在與相機建立連線…" = "Connecting to camera…";
+"相機已連線，正在建立照片索引…" = "Connected — indexing camera photos…";
+"正在讀取記憶卡相片…" = "Reading SD card photos…";
+"尚未讀到相機內的照片" = "No Camera Photos Found Yet";
+"請確認相機開機未休眠、USB 模式為「USB 讀卡機」，或點下方重試。" = "Make sure the camera is awake in USB Card Reader mode, or tap Retry below.";
+"重新讀取" = "Retry";
+"切換上方分類標籤以檢視其他檔案。" = "Switch the filter above to view other files.";
+"點選要刪除的照片" = "Select photos to delete";
+"將直接從相機記憶卡永久刪除所選原檔，刪除後無法復原。" = "Selected originals will be permanently deleted from the camera card. This cannot be undone.";
+"將直接從記憶卡永久刪除所選原檔，刪除後無法復原。" = "Selected originals will be permanently deleted from the SD card. This cannot be undone.";
+"%d 張" = "%d";
+"已連接・%@" = "Connected · %@";
+"已選 %d 張" = "%d Selected";
+"已選取 %d 張" = "%d Selected";
+"永久刪除這 %d 個檔案？" = "Permanently delete %d files?";
+"永久刪除 %d 個原檔" = "Delete %d Originals";
+"沒有符合「%@」的照片" = "No %@ Photos";
+"正在讀取相機相片… %d%%" = "Reading camera photos… %d%%";
+"選取資料夾失敗：%@" = "Failed to open folder: %@";
+
+/* Editor */
+"自動" = "Auto";
+"裁切" = "Crop";
+"光線" = "Light";
+"色彩" = "Color";
+"效果" = "Effects";
+"匯出" = "Export";
+"原圖" = "Original";
+"載入相片中…" = "Loading Photo…";
+"無法載入相片" = "Unable to Load Photo";
+"請確認檔案是否存在或格式受 iOS 支援。" = "Check that the file exists and its RAW format is supported by iOS.";
+"載入失敗" = "Load Failed";
+"匯出失敗" = "Export Failed";
+"已匯出全解析度 JPEG 至相簿" = "Exported full-res JPEG to Photos";
+"已套用一鍵自動調色" = "Auto Enhance Applied";
+"已還原自動調色" = "Auto Enhance Reverted";
+"已自動水平校正 %+.1f°" = "Auto Straightened %+.1f°";
+"畫面已經很水平囉" = "Already Level";
+"未偵測到明顯地平線，請手動拖動角度尺" = "No clear horizon detected — adjust manually";
+"相片資訊與 EXIF" = "Photo Info & EXIF";
+"顯示浮動直方圖" = "Show Histogram";
+"隱藏浮動直方圖" = "Hide Histogram";
+"永久刪除記憶卡原檔" = "Delete Original from Card";
+"永久刪除 %@？" = "Permanently delete %@?";
+"永久刪除原檔" = "Delete Original";
+"外接記憶卡檔案刪除後將無法復原。" = "Deleted files on external cards cannot be recovered.";
+
+/* Sliders & Tools */
+"曝光" = "Exposure";
+"對比" = "Contrast";
+"高光" = "Highlights";
+"陰影" = "Shadows";
+"白色" = "Whites";
+"黑色" = "Blacks";
+"曲線" = "Curve";
+"色調曲線" = "Tone Curve";
+"返回滑桿" = "Sliders";
+"基本" = "Basic";
+"單色微調" = "Color Mix";
+"色輪" = "Grading";
+"色溫" = "Temp";
+"色調" = "Tint";
+"自然飽和度" = "Vibrance";
+"飽和度" = "Saturation";
+"紋理" = "Texture";
+"清晰度" = "Clarity";
+"去朦朧" = "Dehaze";
+"暗角" = "Vignette";
+"顆粒" = "Grain";
+"銳利化" = "Sharpen";
+"角度" = "Angle";
+"垂直" = "Vertical";
+"水平" = "Horizontal";
+"水平角度" = "Straighten";
+"垂直透視" = "Vertical";
+"水平透視" = "Horizontal";
+"自動水平" = "Auto Level";
+"左轉" = "Left";
+"右轉" = "Right";
+"翻轉" = "Flip";
+"歸零" = "Reset";
+"重置" = "Reset";
+"重置全部" = "Reset All";
+"重置全部顏色" = "Reset All Colors";
+"中間調" = "Midtones";
+"平衡" = "Balance";
+"拖曳色輪調整色調" = "Drag wheel to tint";
+"色相 %.0f°  強度 %.0f%%" = "Hue %.0f°  Sat %.0f%%";
+"%@明度" = "%@ Luminance";
+"%@色・色相" = "%@ · Hue";
+"%@色・飽和度" = "%@ · Saturation";
+"%@色・明度" = "%@ · Luminance";
+"重置%@色" = "Reset %@";
+
+/* Aspect Ratios & HSL Channels */
+"原比例" = "Original";
+"紅" = "Red";
+"橘" = "Orange";
+"黃" = "Yellow";
+"綠" = "Green";
+"青" = "Aqua";
+"藍" = "Blue";
+"紫" = "Purple";
+"洋紅" = "Magenta";
+
+/* EXIF & Photo Info Sheet */
+"相片資訊" = "Photo Info";
+"即時 RGB 直方圖" = "Live RGB Histogram";
+"焦段" = "Focal";
+"光圈" = "Aperture";
+"快門" = "Shutter";
+"相機機身" = "Camera";
+"鏡頭型號" = "Lens";
+"原始解析度" = "Resolution";
+"曝光補償" = "Exposure Bias";
+"色彩描述檔" = "Color Profile";
+"拍攝時間" = "Captured";
+"檔案名稱" = "File Name";
+"檔案大小" = "File Size";
+"未知相機" = "Unknown Camera";
+"ARW 預覽" = "RAW Preview";
+
+/* Errors & Storage/Camera Status */
+"已建立" = "Open";
+"未建立" = "Closed";
+"尚未偵測到已連接的相機，請確認相機已開機並以 USB-C 連接。" = "No camera detected. Make sure the camera is powered on and connected via USB-C.";
+"相機連線已中斷，無法刪除檔案。" = "Camera disconnected. Unable to delete files.";
+"此相機目前不允許透過 USB 遠端刪除檔案，請於相機內刪除或改用 SD 讀卡機。" = "This camera does not allow remote USB deletion. Delete on-camera or use an SD card reader.";
+"找不到對應的相機檔案。" = "Matching camera file not found.";
+"相機拒絕刪除部分檔案（可能已受保護或記憶卡鎖定）。" = "Camera refused to delete some files (protected or write-locked card).";
+"找不到相機檔案，請確認相機仍處於連線狀態。" = "Camera file unavailable. Check that the camera is still connected.";
+"相機未回傳檔案資料" = "Camera returned no file data";
+"相機內未找到支援的照片檔案（RAW 或 JPEG）。" = "No supported RAW or JPEG photos found on camera.";
+"無法連接相機，請確認相機已開機且 USB 模式設為「USB 讀卡機」：%@" = "Unable to connect to camera. Set USB Mode to USB Card Reader: %@";
+"相機通訊異常：%@" = "Camera communication error: %@";
+"相機回應逾時（連線：%@、索引進度：%d%%）。請確認相機 USB 模式為「USB 讀卡器」且螢幕未休眠，或拔線重插再試。" = "Camera timed out (Session: %@, Index: %d%%). Verify USB Card Reader mode, keep the camera awake, or reconnect the cable.";
+"所選檔案中未包含支援的照片（RAW 或 JPEG）。" = "No supported RAW or JPEG photos in selection.";
+"此資料夾內未找到照片檔案（RAW 或 JPEG）。" = "No RAW or JPEG photos found in this folder.";
+"權限不足或記憶卡已鎖定防寫" = "Permission denied or SD card write-locked";
+"有 %d 個檔案無法刪除（請確認 SD 卡防寫開關未鎖定）：%@" = "Failed to delete %d files (check SD card lock switch): %@";
+"在系統相簿中找不到此照片。" = "Photo not found in Photo Library.";
+"無法取得系統相簿原檔資源。" = "Unable to access original photo asset.";
+"相簿回傳空的檔案資料。" = "Photo Library returned empty file data.";
+"無法從記憶卡讀取檔案：%@" = "Unable to read file from card: %@";
+"無法解析此 RAW 檔案，請確認相機 RAW 格式是否受 iOS 支援，或檔案是否完整。" = "Unable to decode this RAW file. Confirm the camera format is supported by iOS.";
+"影像渲染失敗。" = "Image rendering failed.";
+"JPEG 編碼失敗。" = "JPEG encoding failed.";
+"未取得系統相簿寫入權限，請至「設定」開啟權限。" = "Photo Library write access denied. Enable it in Settings.";
+"未知讀取錯誤" = "Unknown read error";
+
+/* Paywall & StoreKit 2 */
+"NT$490" = "$14.99";
+"NT$290" = "$9.99";
+"已解鎖 RawDirect Pro" = "RawDirect Pro Unlocked";
+"開始 7 天免費試用" = "Start 7-Day Free Trial";
+"一次買斷・%@" = "Unlock Lifetime · %@";
+"已擁有完整 Pro 權限" = "Full Pro Access Active";
+"剩餘 %d 次免費原畫質匯出" = "%d free full-res exports remaining";
+"5 次免費匯出已用完，升級解鎖無限匯出" = "All 5 free exports used — upgrade for unlimited exports";
+"無限次全解析度 Display P3 匯出" = "Unlimited Full-Res Display P3 Exports";
+"無浮水印、保留細節，直接儲存至系統相簿" = "No watermarks, full resolution straight to Photos";
+"完整 16-bit Metal 調色引擎" = "Full 16-bit Metal Color Engine";
+"色調曲線、8 色單色微調、三向色輪與透視校正" = "Tone Curve, 8-Channel Color Mix, Color Grading & Keystone";
+"零複製直讀、免登入帳號" = "Zero-Copy Direct Access, No Account";
+"純本地運算不佔手機容量，購買綁定 Apple ID" = "100% on-device privacy, tied directly to your Apple ID";
+"一次買斷" = "Lifetime";
+"終身解鎖所有功能，告別訂閱月費" = "Pay once, own forever — no subscriptions";
+"最推薦" = "Best Value";
+"年度方案" = "Annual";
+"前 7 天免費試用，隨時可於系統設定取消" = "7-day free trial, cancel anytime in Settings";
+"/ 年" = "/ yr";
+"7 天免費試用" = "7-Day Trial";
+"商品尚未於 App Store Connect 上架，上架設定完成後即可直接付款解鎖。" = "Products will go live once configured in App Store Connect.";
+"恢復購買" = "Restore Purchases";
+"使用條款" = "Terms of Use";
+"隱私權政策" = "Privacy Policy";
+"購買驗證失敗，請稍後再試。" = "Purchase verification failed. Please try again.";
+"購買等待核准中，核准後將自動解鎖 Pro。" = "Purchase pending approval. Pro will unlock automatically.";
+"購買失敗：%@" = "Purchase failed: %@";
+"已成功恢復 RawDirect Pro 購買紀錄！" = "RawDirect Pro restored successfully!";
+"未找到此 Apple ID 的 Pro 購買紀錄。" = "No RawDirect Pro purchase found for this Apple ID.";
+"恢復購買失敗：%@" = "Restore failed: %@";
+"已匯出至相簿（剩餘 %d 次免費）" = "Exported to Photos (%d free left)";
+
+/* Copy/Paste & Presets */
+"複製調色參數" = "Copy Edit Settings";
+"貼上調色參數" = "Paste Edit Settings";
+"已複製調色參數" = "Edit Settings Copied";
+"已貼上調色參數" = "Edit Settings Pasted";
+"預設與風格…" = "Presets & Looks…";
+"預設與風格" = "Presets & Looks";
+"儲存目前調色為預設" = "Save Current Look as Preset";
+"不含裁切與旋轉，套用至其他照片不影響構圖" = "Excludes crop & rotation so framing stays intact";
+"我的預設" = "My Presets";
+"內建風格" = "Built-In Looks";
+"儲存為新預設" = "Save New Preset";
+"例如：京都午後、人像清透" = "e.g. Kyoto Afternoon, Clean Portrait";
+"儲存" = "Save";
+"輸入這組調色預設的名稱" = "Enter a name for this preset";
+"已套用「%@」" = "Applied \"%@\"";
+"日系清透" = "Airy Film";
+"暖調底片" = "Warm Analog";
+"高對比黑白" = "High-Contrast B&W";
+
+/* Local AI & Gradient Masking + Plain-Language Paywall */
+"遮色片" = "Mask";
+"無" = "None";
+"AI 主體" = "AI Subject";
+"AI 背景" = "AI Background";
+"天空漸層" = "Sky Gradient";
+"徑向光圈" = "Radial";
+"範圍" = "Range";
+"羽化" = "Feather";
+"正在以本地 AI 辨識主體…" = "Detecting subject on-device…";
+"選擇上方遮色片，局部調整人物、背景或過曝天空" = "Pick a mask above to locally brighten subjects or recover bright skies";
+"未偵測到明顯主體，可改用天空漸層或徑向光圈" = "No clear subject found — try Sky Gradient or Radial";
+"無限張數原畫質匯出" = "Unlimited Full-Res Exports";
+"免費體驗 15 張，升級後旅遊一次出片幾十張也沒有限制" = "15 free exports included — upgrade to export entire trips without limits";
+"AI 主體與漸層遮色片" = "AI Subject & Gradient Masks";
+"一鍵單獨打亮人物、反選壓暗雜亂背景或過曝天空" = "Brighten portraits or tone down bright skies in one tap";
+"一鍵複製調色與自訂預設" = "Copy Edits & Custom Presets";
+"同場景修好 1 張直接套用整組照片，存下你的專屬色調" = "Grade one shot and paste the look across your whole set";
+"不佔手機容量、免登入帳號" = "Zero Storage Bloat, No Account";
+"插上記憶卡直接挑圖刪廢片，購買永久綁定 Apple ID" = "Cull and edit straight off your SD card — tied to your Apple ID";
+
+/* Free-Angle Gradient & Masked HSL */
+"線性漸層" = "Linear";
+"徑向漸層" = "Radial";
+"大小" = "Size";
+"反轉" = "Invert";
+"選擇上方遮色片，局部調整人物、背景或漸層區域（支援獨立 8 色 HSL）" = "Pick a mask above to locally grade subjects, backgrounds, or gradients — including full 8-Color HSL";
+
+/* Brush & LR Masking Upgrades */
+"筆刷" = "Brush";
+"筆刷大小" = "Brush Size";
+"選擇上方遮色片，局部調整人物、背景、漸層或筆刷區域（支援獨立 8 色 HSL）" = "Pick a mask above for AI subject, gradients, or brush — all with independent 8-Color HSL";
+
+"選擇上方遮色片，支援多圖層疊加與獨立 8 色 HSL" = "Pick a mask above — stack multiple layers, each with independent 8-Color HSL";
+"已達最多 8 層遮色片" = "Maximum of 8 mask layers reached";
+
+"最愛" = "Favorites";
+"最新" = "Newest";
+"最舊" = "Oldest";
+
+"15 次免費匯出已用完，升級解鎖無限匯出" = "15 free exports used — upgrade for unlimited exports";
+"多圖層遮色片無限出片" = "Unlimited Multi-Layer Mask Exports";
+"最多 8 層 AI 主體、漸層、筆刷與每層獨立 8 色單色微調" = "Up to 8 layers of AI Subject, gradients, brush & per-layer 8-Color HSL";
+"免費享有未來所有 Pro 更新" = "All Future Pro Updates Included";
+"包含後續批次匯出、污點修復等進階功能，一次買斷全包" = "Includes upcoming batch export, spot healing & more pro tools";
+"免註冊帳號・永久綁定 Apple ID" = "No Account · Tied to Your Apple ID";
+"純淨無廣告、不綁雲端，換新 iPhone 也能一鍵回復購買" = "Ad-free, no cloud lock-in — restore anytime on a new iPhone";
+
+"長寬比" = "Aspect";
+"縮放" = "Scale";
+
+"幾何" = "Geometry";
+"參考線校正" = "Guided";
+"參考線" = "Guides";
+"沿歪斜牆面或地平線畫 2～4 條線，放開即自動拉正" = "Draw 2–4 lines along tilted walls or horizons to straighten";
+"已自動拉正！可拖曳端點微調，或關閉參考線" = "Straightened! Drag endpoints to fine-tune or hide guides";
+"X 偏移" = "X Offset";
+"Y 偏移" = "Y Offset";
+
+"自動幾何" = "Auto";
+"已自動校正水平與垂直透視" = "Auto horizon & perspective applied";
+"畫面結構已端正，或可改用參考線手動拉正" = "Already level — try Guided lines for custom straightening";
+
+"無邊框" = "No Frame";
+"極簡白框" = "Classic White";
+"暗黑膠片" = "Dark Film";
+"毛玻璃" = "Frosted Glass";
+"EXIF 攝影相框" = "EXIF Photo Frame";
+"顯示鏡頭" = "Show Lens";
+"顯示日期" = "Show Date";
+"正在合成全解析度成品…" = "Rendering full-resolution export…";
+"儲存至相簿" = "Save to Photos";
+"匯出成品" = "Export Photo";
+
+"去除浮水印" = "Remove Watermark";

@@ -1,0 +1,4 @@
+/* InfoPlist.strings (ja) */
+"NSCameraUsageDescription" = "USB-C経由でカメラ内のRAW・JPEG写真を直接読み込むために、外部カメラへのアクセス権限が必要です。";
+"NSPhotoLibraryUsageDescription" = "ホーム画面で写真を直接閲覧・現像し、外部カメラや写真ライブラリと連携するために写真へのアクセス権限が必要です。";
+"NSPhotoLibraryAddUsageDescription" = "現像したフル解像度JPEGを写真ライブラリに保存するために、写真への追加権限が必要です。";

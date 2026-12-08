@@ -1,0 +1,4 @@
+/* InfoPlist.strings (zh-Hant) */
+"NSCameraUsageDescription" = "需要外接相機存取權限，以透過 USB-C 直接讀取相機內的 RAW 與 JPEG 照片。";
+"NSPhotoLibraryUsageDescription" = "需要相簿存取權限，以在主頁直接瀏覽與調色您的照片，並支援外接攝影裝置媒體存取。";
+"NSPhotoLibraryAddUsageDescription" = "需要相簿寫入權限，以將調色完成的 JPEG 照片儲存至您的系統相簿。";

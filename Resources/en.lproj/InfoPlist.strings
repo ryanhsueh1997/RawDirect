@@ -1,0 +1,4 @@
+/* InfoPlist.strings (en) */
+"NSCameraUsageDescription" = "RawDirect needs external camera access to read RAW and JPEG photos directly from your camera over USB-C.";
+"NSPhotoLibraryUsageDescription" = "RawDirect needs access to your Photo Library so you can browse, grade, and export your photos directly from the home screen.";
+"NSPhotoLibraryAddUsageDescription" = "RawDirect needs permission to save your full-resolution graded JPEG exports to your Photo Library.";
