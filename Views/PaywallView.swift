@@ -16,11 +16,11 @@ struct PaywallView: View {
     private let bgBottom = Color(red: 0.03, green: 0.03, blue: 0.04)
 
     private var lifetimePriceText: String {
-        store.lifetimeProduct?.displayPrice ?? L("NT$490")
+        store.lifetimeProduct?.displayPrice ?? L("NT$990")
     }
 
     private var annualPriceText: String {
-        store.annualProduct?.displayPrice ?? L("NT$290")
+        store.annualProduct?.displayPrice ?? L("NT$490")
     }
 
     private var selectedProduct: Product? {
@@ -118,8 +118,8 @@ struct PaywallView: View {
                             )
                             featureRow(
                                 icon: "sparkles",
-                                title: L("免費享有未來所有 Pro 更新"),
-                                subtitle: L("包含後續批次匯出、污點修復等進階功能，一次買斷全包")
+                                title: L("純淨無落款 EXIF 相框與進階調色"),
+                                subtitle: L("解鎖三款 EXIF 相框去落款、色調曲線、三區色輪與參考線幾何校正")
                             )
                             featureRow(
                                 icon: "checkmark.shield",
@@ -206,6 +206,14 @@ struct PaywallView: View {
                                 .multilineTextAlignment(.center)
                         }
 
+                        // Auto-Renewal Subscription Disclosure (App Store Review Guideline 3.1.2)
+                        Text(L("年度方案 7 天免費試用結束後將透過 Apple ID 自動續訂，若需取消請於到期前至少 24 小時至系統「設定 > Apple ID > 訂閱項目」關閉自動續訂。"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.4))
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 6)
+
                         // Restore & Legal Footer (Required by App Store Review)
                         HStack(spacing: 16) {
                             Button(L("恢復購買")) {
@@ -227,7 +235,7 @@ struct PaywallView: View {
                             Text("·")
                                 .foregroundStyle(.white.opacity(0.25))
 
-                            Link(L("隱私權政策"), destination: URL(string: "https://rawdirect.app/privacy")!)
+                            Link(L("隱私權政策"), destination: URL(string: "https://unrivaled-jelly-1cbda9.netlify.app/")!)
                         }
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white.opacity(0.5))

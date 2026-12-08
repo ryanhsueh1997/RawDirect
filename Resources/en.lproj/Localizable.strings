@@ -186,8 +186,8 @@
 "未知讀取錯誤" = "Unknown read error";
 
 /* Paywall & StoreKit 2 */
+"NT$990" = "$29.99";
 "NT$490" = "$14.99";
-"NT$290" = "$9.99";
 "已解鎖 RawDirect Pro" = "RawDirect Pro Unlocked";
 "開始 7 天免費試用" = "Start 7-Day Free Trial";
 "一次買斷・%@" = "Unlock Lifetime · %@";
@@ -282,8 +282,9 @@
 "15 次免費匯出已用完，升級解鎖無限匯出" = "15 free exports used — upgrade for unlimited exports";
 "多圖層遮色片無限出片" = "Unlimited Multi-Layer Mask Exports";
 "最多 8 層 AI 主體、漸層、筆刷與每層獨立 8 色單色微調" = "Up to 8 layers of AI Subject, gradients, brush & per-layer 8-Color HSL";
-"免費享有未來所有 Pro 更新" = "All Future Pro Updates Included";
-"包含後續批次匯出、污點修復等進階功能，一次買斷全包" = "Includes upcoming batch export, spot healing & more pro tools";
+"純淨無落款 EXIF 相框與進階調色" = "Clean EXIF Frames & Pro Color Tools";
+"解鎖三款 EXIF 相框去落款、色調曲線、三區色輪與參考線幾何校正" = "Unlock watermark-free EXIF frames, Tone Curves, Color Wheels & Guided Upright";
+"年度方案 7 天免費試用結束後將透過 Apple ID 自動續訂，若需取消請於到期前至少 24 小時至系統「設定 > Apple ID > 訂閱項目」關閉自動續訂。" = "Annual plan automatically renews via your Apple Account after the 7-day free trial unless canceled at least 24 hours before renewal in iOS Settings > Apple Account > Subscriptions.";
 "免註冊帳號・永久綁定 Apple ID" = "No Account · Tied to Your Apple ID";
 "純淨無廣告、不綁雲端，換新 iPhone 也能一鍵回復購買" = "Ad-free, no cloud lock-in — restore anytime on a new iPhone";
 

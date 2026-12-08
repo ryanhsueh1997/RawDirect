@@ -38,6 +38,7 @@ targets:
       path: Resources/Info.plist
       properties:
         CFBundleDisplayName: RawDirect
+        ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         LSSupportsOpeningDocumentsInPlace: true
         NSCameraUsageDescription: "需要外接相機存取權限，以透過 USB-C 直接讀取相機內的 RAW 與 JPEG 照片。"
