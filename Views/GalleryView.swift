@@ -40,11 +40,17 @@ struct GalleryView: View {
     @State private var homeFilter: GalleryFilter = .all
     @State private var externalFilter: GalleryFilter = .all
 
-    // Batch culling / deletion state (for External Camera / SD Card view)
+    // Batch selection state (Export to Photos & Delete for External Camera / SD Card view)
     @State private var isSelectionMode = false
     @State private var selectedForDeletion = Set<URL>()
     @State private var isShowingBatchDeleteConfirm = false
+    @State private var isShowingBatchExportConfirm = false
     @State private var isDeletingBatch = false
+    @State private var isExportingBatch = false
+    @State private var batchExportCompleted = 0
+    @State private var batchExportTotal = 0
+    @State private var batchExportToast: String?
+    @State private var batchExportTask: Task<Void, Never>?
 
     private let accentOrange = Color(red: 0.98, green: 0.54, blue: 0.20)
     private let bgTop = Color(red: 0.08, green: 0.08, blue: 0.095)
@@ -244,6 +250,18 @@ struct GalleryView: View {
                 case .failure(let error):
                     storageManager.errorMessage = LF("選取資料夾失敗：%@", error.localizedDescription)
                 }
+            }
+            .confirmationDialog(
+                LF("匯出這 %d 張照片至相簿？", selectedForDeletion.count),
+                isPresented: $isShowingBatchExportConfirm,
+                titleVisibility: .visible
+            ) {
+                Button(LF("匯出 %d 張至相簿", selectedForDeletion.count)) {
+                    startBatchExport()
+                }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text(L("JPEG 將無損原檔存入相簿，RAW 將以全解析度 JPEG 匯出至相簿。"))
             }
             .confirmationDialog(
                 LF("永久刪除這 %d 個檔案？", selectedForDeletion.count),
@@ -751,14 +769,91 @@ struct GalleryView: View {
 
     // MARK: - External Camera / SD Card Culling Grid
 
+    private struct PhotoDateSection: Identifiable {
+        let id: String
+        let title: String
+        let sortDate: Date
+        let items: [RAWPhotoItem]
+    }
+
+    private static let sameYearDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("MMMd")
+        return formatter
+    }()
+
+    private static let differentYearDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("yMMMd")
+        return formatter
+    }()
+
+    private var groupedExternalPhotoSections: [PhotoDateSection] {
+        let calendar = Calendar.current
+        let now = Date()
+        let currentYear = calendar.component(.year, from: now)
+
+        var buckets: [Date: [RAWPhotoItem]] = [:]
+        var unknownItems: [RAWPhotoItem] = []
+
+        for item in filteredExternalPhotos {
+            if let date = item.creationDate {
+                let dayStart = calendar.startOfDay(for: date)
+                buckets[dayStart, default: []].append(item)
+            } else {
+                unknownItems.append(item)
+            }
+        }
+
+        var sections: [PhotoDateSection] = buckets.keys.sorted(by: >).map { dayStart in
+            let title: String
+            if calendar.isDateInToday(dayStart) {
+                title = L("今天")
+            } else if calendar.isDateInYesterday(dayStart) {
+                title = L("昨天")
+            } else if calendar.component(.year, from: dayStart) == currentYear {
+                title = Self.sameYearDateFormatter.string(from: dayStart)
+            } else {
+                title = Self.differentYearDateFormatter.string(from: dayStart)
+            }
+
+            let sortedItems = (buckets[dayStart] ?? []).sorted {
+                ($0.creationDate ?? .distantPast) > ($1.creationDate ?? .distantPast)
+            }
+            return PhotoDateSection(
+                id: "day-\(Int(dayStart.timeIntervalSince1970))",
+                title: title,
+                sortDate: dayStart,
+                items: sortedItems
+            )
+        }
+
+        if !unknownItems.isEmpty {
+            sections.append(
+                PhotoDateSection(
+                    id: "unknown-date",
+                    title: L("未知日期"),
+                    sortDate: .distantPast,
+                    items: unknownItems
+                )
+            )
+        }
+
+        return sections
+    }
+
     private var externalScanningStatusText: String {
         if cameraManager.isViewingCamera && cameraManager.isCatalogLoading {
             if cameraManager.catalogProgress > 0 {
                 return LF("正在讀取相機相片… %d%%", cameraManager.catalogProgress)
             }
-            return cameraManager.hasOpenedSession
-                ? L("相機已連線，正在建立照片索引…")
-                : L("正在與相機建立連線…")
+            if cameraManager.hasOpenedSession {
+                if cameraManager.loadingElapsedSeconds >= 5 {
+                    return LF("相機已連線，正在建立照片索引… (%ds)", cameraManager.loadingElapsedSeconds)
+                }
+                return L("相機已連線，正在建立照片索引…")
+            }
+            return L("正在與相機建立連線…")
         }
         return L("正在讀取記憶卡相片…")
     }
@@ -774,7 +869,27 @@ struct GalleryView: View {
                             .tint(.white.opacity(0.75))
                         Text(externalScanningStatusText)
                             .font(.system(size: 13.5, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.6))
+                            .foregroundStyle(.white.opacity(0.65))
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 28)
+
+                        if cameraManager.isViewingCamera && cameraManager.loadingElapsedSeconds >= 8 {
+                            Text(L("大容量記憶卡首次索引較慢，請保持相機開機"))
+                                .font(.system(size: 12))
+                                .foregroundStyle(.white.opacity(0.42))
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 36)
+
+                            Button(L("重新連線")) {
+                                cameraManager.retryCameraConnection()
+                            }
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 7)
+                            .background(Color.white.opacity(0.12), in: Capsule())
+                            .padding(.top, 4)
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if isUsingCamera && externalPhotos.isEmpty {
@@ -810,57 +925,158 @@ struct GalleryView: View {
                 }
             } else {
                 ScrollView {
-                    LazyVGrid(columns: columns, spacing: 1.5) {
-                        ForEach(filteredExternalPhotos) { item in
-                            let isSelected = selectedForDeletion.contains(item.url)
-                            if isSelectionMode {
-                                Button {
-                                    UISelectionFeedbackGenerator().selectionChanged()
-                                    if isSelected {
-                                        selectedForDeletion.remove(item.url)
-                                    } else {
-                                        selectedForDeletion.insert(item.url)
+                    LazyVStack(alignment: .leading, spacing: 14) {
+                        ForEach(groupedExternalPhotoSections) { section in
+                            let sectionURLs = Set(section.items.map(\.url))
+                            let allSectionSelected = !sectionURLs.isEmpty && sectionURLs.isSubset(of: selectedForDeletion)
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: 8) {
+                                    Text(section.title)
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(.white.opacity(0.9))
+
+                                    Text(LF("%d 張", section.items.count))
+                                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                        .foregroundStyle(.white.opacity(0.42))
+
+                                    Spacer()
+
+                                    if isSelectionMode {
+                                        Button {
+                                            UISelectionFeedbackGenerator().selectionChanged()
+                                            if allSectionSelected {
+                                                selectedForDeletion.subtract(sectionURLs)
+                                            } else {
+                                                selectedForDeletion.formUnion(sectionURLs)
+                                            }
+                                        } label: {
+                                            Text(allSectionSelected ? L("取消本日") : L("全選本日"))
+                                                .font(.system(size: 12, weight: .semibold))
+                                                .foregroundStyle(allSectionSelected ? .black : .white.opacity(0.88))
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 4)
+                                                .background(
+                                                    allSectionSelected ? Color.white : Color.white.opacity(0.14),
+                                                    in: Capsule()
+                                                )
+                                        }
+                                        .buttonStyle(.plain)
                                     }
-                                } label: {
-                                    RAWThumbnailCell(
-                                        item: item,
-                                        isSelectionMode: true,
-                                        isSelected: isSelected
-                                    )
                                 }
-                                .buttonStyle(.plain)
-                            } else {
-                                NavigationLink(value: item) {
-                                    RAWThumbnailCell(
-                                        item: item,
-                                        isSelectionMode: false,
-                                        isSelected: false
-                                    )
+                                .padding(.horizontal, 14)
+                                .padding(.top, 4)
+
+                                LazyVGrid(columns: columns, spacing: 1.5) {
+                                    ForEach(section.items) { item in
+                                        let isSelected = selectedForDeletion.contains(item.url)
+                                        if isSelectionMode {
+                                            Button {
+                                                UISelectionFeedbackGenerator().selectionChanged()
+                                                if isSelected {
+                                                    selectedForDeletion.remove(item.url)
+                                                } else {
+                                                    selectedForDeletion.insert(item.url)
+                                                }
+                                            } label: {
+                                                RAWThumbnailCell(
+                                                    item: item,
+                                                    isSelectionMode: true,
+                                                    isSelected: isSelected
+                                                )
+                                            }
+                                            .buttonStyle(.plain)
+                                        } else {
+                                            NavigationLink(value: item) {
+                                                RAWThumbnailCell(
+                                                    item: item,
+                                                    isSelectionMode: false,
+                                                    isSelected: false
+                                                )
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    }
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
                     }
-                    .padding(.top, 1.5)
+                    .padding(.top, 6)
+                    .padding(.bottom, 16)
                 }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let toast = batchExportToast {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.30, green: 0.86, blue: 0.48))
+                    Text(toast)
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(
+                    Capsule().stroke(Color.white.opacity(0.15), lineWidth: 0.6)
+                )
+                .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+                .padding(.bottom, isSelectionMode ? 72 : 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .safeAreaInset(edge: .bottom) {
             if isSelectionMode {
-                HStack(spacing: 12) {
-                    Text(selectedForDeletion.isEmpty
-                         ? L("點選要刪除的照片")
-                         : LF("已選取 %d 張", selectedForDeletion.count))
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.8))
+                HStack(spacing: 10) {
+                    if isExportingBatch {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                                .tint(.white)
+                                .scaleEffect(0.85)
+                            Text(LF("正在匯出 %d / %d…", batchExportCompleted, batchExportTotal))
+                                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(.white.opacity(0.9))
+                        }
+                    } else {
+                        Text(selectedForDeletion.isEmpty
+                             ? L("點選要處理的照片")
+                             : LF("已選取 %d 張", selectedForDeletion.count))
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.8))
+                            .lineLimit(1)
+                    }
 
-                    Spacer()
+                    Spacer(minLength: 4)
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        isShowingBatchExportConfirm = true
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "square.and.arrow.down")
+                                .font(.system(size: 13, weight: .semibold))
+                            Text(L("匯出相簿"))
+                                .font(.system(size: 13, weight: .semibold))
+                        }
+                        .foregroundStyle(selectedForDeletion.isEmpty ? .white.opacity(0.45) : .white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(
+                            selectedForDeletion.isEmpty
+                                ? Color.white.opacity(0.14)
+                                : Color(red: 0.04, green: 0.52, blue: 1.0),
+                            in: Capsule()
+                        )
+                    }
+                    .disabled(selectedForDeletion.isEmpty || isDeletingBatch || isExportingBatch)
 
                     Button {
                         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                         isShowingBatchDeleteConfirm = true
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 5) {
                             if isDeletingBatch {
                                 ProgressView()
                                     .tint(.white)
@@ -870,21 +1086,21 @@ struct GalleryView: View {
                                     .font(.system(size: 13, weight: .semibold))
                             }
                             Text("刪除")
-                                .font(.system(size: 13.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                         }
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 13)
                         .padding(.vertical, 9)
                         .background(
                             selectedForDeletion.isEmpty
-                                ? Color.red.opacity(0.25)
+                                ? Color.red.opacity(0.22)
                                 : Color(red: 0.88, green: 0.22, blue: 0.22),
                             in: Capsule()
                         )
                     }
-                    .disabled(selectedForDeletion.isEmpty || isDeletingBatch)
+                    .disabled(selectedForDeletion.isEmpty || isDeletingBatch || isExportingBatch)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .background(.ultraThinMaterial)
                 .overlay(alignment: .top) {
@@ -955,8 +1171,85 @@ struct GalleryView: View {
     // MARK: - Actions
 
     private func exitSelectionMode() {
+        batchExportTask?.cancel()
+        batchExportTask = nil
+        isExportingBatch = false
         isSelectionMode = false
         selectedForDeletion.removeAll()
+    }
+
+    private func startBatchExport() {
+        let itemsToExport = filteredExternalPhotos.filter { selectedForDeletion.contains($0.url) }
+        guard !itemsToExport.isEmpty else { return }
+
+        if !storeManager.isPro && itemsToExport.contains(where: \.isRAW) && !storeManager.canExport {
+            isShowingPaywall = true
+            return
+        }
+
+        batchExportTask?.cancel()
+        isExportingBatch = true
+        batchExportCompleted = 0
+        batchExportTotal = itemsToExport.count
+
+        batchExportTask = Task {
+            var successCount = 0
+            var hitPaywall = false
+            var lastError: Error?
+
+            for item in itemsToExport {
+                if Task.isCancelled { break }
+                if item.isRAW && !storeManager.isPro && !storeManager.canExport {
+                    hitPaywall = true
+                    break
+                }
+                do {
+                    try await RAWProcessingEngine.shared.exportBatchItemToPhotoLibrary(
+                        url: item.url,
+                        isRAW: item.isRAW
+                    )
+                    if item.isRAW {
+                        storeManager.recordSuccessfulExport()
+                    }
+                    successCount += 1
+                    batchExportCompleted = successCount
+                } catch {
+                    lastError = error
+                }
+            }
+
+            isExportingBatch = false
+            batchExportTask = nil
+
+            if successCount > 0 {
+                PhotoLibraryManager.shared.reloadPhotos()
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                showBatchToast(LF("已匯出 %d 張至相簿", successCount))
+                if !hitPaywall {
+                    exitSelectionMode()
+                }
+            } else if let lastError {
+                cameraManager.errorMessage = lastError.localizedDescription
+            }
+
+            if hitPaywall {
+                isShowingPaywall = true
+            }
+        }
+    }
+
+    private func showBatchToast(_ message: String) {
+        withAnimation(.easeOut(duration: 0.2)) {
+            batchExportToast = message
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(2.6))
+            withAnimation(.easeIn(duration: 0.25)) {
+                if batchExportToast == message {
+                    batchExportToast = nil
+                }
+            }
+        }
     }
 
     private func deleteItems(_ items: [RAWPhotoItem]) async -> Bool {
@@ -1015,15 +1308,6 @@ private struct RAWThumbnailCell: View {
                         .scaleEffect(0.75)
                 }
             }
-            .overlay {
-                if isSelected {
-                    Color.red.opacity(0.28)
-                        .overlay(
-                            Rectangle()
-                                .stroke(Color(red: 1.0, green: 0.32, blue: 0.32), lineWidth: 2.5)
-                        )
-                }
-            }
             .overlay(alignment: .bottomLeading) {
                 Text(item.fileExtension)
                     .font(.system(size: 8.5, weight: .bold, design: .monospaced))
@@ -1040,7 +1324,7 @@ private struct RAWThumbnailCell: View {
                 if isSelectionMode {
                     ZStack {
                         Circle()
-                            .fill(isSelected ? Color(red: 0.92, green: 0.24, blue: 0.24) : Color.black.opacity(0.55))
+                            .fill(isSelected ? Color(red: 0.04, green: 0.52, blue: 1.0) : Color.black.opacity(0.55))
                             .frame(width: 24, height: 24)
                             .overlay(
                                 Circle()

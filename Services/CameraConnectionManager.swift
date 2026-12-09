@@ -77,6 +77,7 @@ final class CameraConnectionManager: NSObject, ObservableObject {
     @Published private(set) var isCatalogLoading: Bool = false
     @Published private(set) var hasOpenedSession: Bool = false
     @Published private(set) var catalogProgress: Int = 0
+    @Published private(set) var loadingElapsedSeconds: Int = 0
     @Published private(set) var photos: [RAWPhotoItem] = []
     @Published private(set) var isAuthorizationDenied: Bool = false
     @Published var errorMessage: String?
@@ -85,6 +86,7 @@ final class CameraConnectionManager: NSObject, ObservableObject {
     private var connectedCamera: ICCameraDevice?
     private var hasStartedMonitoring = false
     private var isOpeningSession = false
+    private var isResettingSession = false
     private var isCatalogComplete = false
     private var registeredURLs = Set<URL>()
     private var prewarmTask: Task<Void, Never>?
@@ -126,6 +128,12 @@ final class CameraConnectionManager: NSObject, ObservableObject {
     func startMonitoring() {
         deviceBrowser.delegate = self
 
+        let hadNoDevices = (deviceBrowser.devices?.isEmpty ?? true) && connectedCamera == nil
+        if deviceBrowser.isBrowsing && hadNoDevices {
+            // Re-kick ICDeviceBrowser when returning to foreground with no camera yet,
+            // so already-plugged-in USB-C cameras (or cameras released by iOS Photos) emit didAddDevice!
+            deviceBrowser.stop()
+        }
         if !deviceBrowser.isBrowsing {
             hasStartedMonitoring = true
             deviceBrowser.start()
@@ -136,6 +144,13 @@ final class CameraConnectionManager: NSObject, ObservableObject {
         if status == .authorized {
             isAuthorizationDenied = false
             syncDevicesFromBrowser()
+            // Cold-launch safety kick: if camera was already plugged in before app launch and XPC
+            // hadn't populated devices yet, re-check after 1.0s.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, self.connectedCamera == nil else { return }
+                self.syncDevicesFromBrowser()
+            }
         } else if status == .notDetermined {
             deviceBrowser.requestContentsAuthorization { [weak self] newStatus in
                 Task { @MainActor [weak self] in
@@ -185,16 +200,13 @@ final class CameraConnectionManager: NSObject, ObservableObject {
         connectedCameraName = (cleanName?.isEmpty == false) ? cleanName : L("數位相機")
         isCameraConnected = true
 
-        // Wait 0.75s before pre-warming PTP session so slower USB stacks (e.g. Fujifilm X-M5)
-        // finish internal SD-card initialization before receiving OpenSession.
+        // Do NOT call requestOpenSession() prematurely in the background on Home screen:
+        // Fujifilm X-series cameras (e.g. X-M5) frequently stall at 0% if OpenSession is sent
+        // before the user opens the camera grid (while iOS ptpcamerad is still finishing USB mount).
         if isNewCamera {
             NSLog("[RawDirect][Camera] attached camera=%@ hasOpenSession=%d", connectedCameraName ?? "unknown", camera.hasOpenSession ? 1 : 0)
             prewarmTask?.cancel()
-            prewarmTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(750))
-                guard !Task.isCancelled, let self, self.connectedCamera === camera else { return }
-                self.openSessionIfNeeded(for: camera)
-            }
+            prewarmTask = nil
         }
     }
 
@@ -212,33 +224,62 @@ final class CameraConnectionManager: NSObject, ObservableObject {
         startSessionWatchdog(for: camera)
     }
 
+    /// Performs a clean CloseSession -> brief settle -> OpenSession cycle while keeping
+    /// `isCatalogLoading = true` (guarded by `isResettingSession` so `didCloseSessionWithError`
+    /// never prematurely hides the loading indicator).
+    private func resetAndReopenSession(for camera: ICCameraDevice) async {
+        NSLog("[RawDirect][Camera] resetting stalled PTP session (hasOpenSession=%d) for %@", camera.hasOpenSession ? 1 : 0, camera.name ?? "camera")
+        isResettingSession = true
+        isOpeningSession = false
+        isCatalogLoading = true
+        if camera.hasOpenSession {
+            try? await camera.requestCloseSession()
+            try? await Task.sleep(for: .milliseconds(600))
+        } else {
+            try? await Task.sleep(for: .milliseconds(350))
+        }
+        isResettingSession = false
+        guard !Task.isCancelled, connectedCamera === camera, !isCatalogComplete, photos.isEmpty else { return }
+        isOpeningSession = true
+        isCatalogLoading = true
+        hasOpenedSession = false
+        sendOpenSession(to: camera)
+    }
+
     private func startSessionWatchdog(for camera: ICCameraDevice) {
         sessionWatchdogTask?.cancel()
+        loadingElapsedSeconds = 0
         sessionWatchdogTask = Task { @MainActor [weak self] in
-            // Poll mediaFiles/contents gently for cameras (e.g. Fujifilm X-M5 with crowded SD cards)
-            // that take longer to build their PTP object index.
-            var didRetryHandshake = false
-            for step in 1...45 {
+            defer {
+                if let self, self.connectedCamera === camera {
+                    self.sessionWatchdogTask = nil
+                }
+            }
+
+            // Never prematurely kill or time out an active USB PTP session while the camera is still
+            // connected and building its SD card index (Fujifilm X-series with large cards can take 30-90s).
+            // Only retry OpenSession if the USB session itself failed to open (!hasOpenSession).
+            var elapsed = 0
+            var didRetryUnopenedSession = false
+
+            while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled, let self, self.connectedCamera === camera else { return }
                 if self.isCatalogComplete { return }
 
+                elapsed += 1
+                self.loadingElapsedSeconds = elapsed
                 self.hasOpenedSession = camera.hasOpenSession
                 if camera.contentCatalogPercentCompleted > 0 {
                     self.catalogProgress = Int(camera.contentCatalogPercentCompleted)
                 }
 
-                // If session hasn't opened after 6s, retry OpenSession once cleanly (helps Fuji USB handshake)
-                if step == 6 && !camera.hasOpenSession && !didRetryHandshake {
-                    didRetryHandshake = true
-                    NSLog("[RawDirect][Camera] retrying requestOpenSession after 6s for %@", camera.name ?? "camera")
-                    self.sendOpenSession(to: camera)
-                }
-
                 let currentFiles = Self.collectCameraFiles(from: camera)
                 if !currentFiles.isEmpty {
                     self.appendCameraItems(currentFiles)
+                    self.errorMessage = nil
                 }
+
                 if camera.contentCatalogPercentCompleted >= 100 && camera.hasOpenSession {
                     self.catalogProgress = 100
                     self.isCatalogComplete = true
@@ -248,15 +289,21 @@ final class CameraConnectionManager: NSObject, ObservableObject {
                     return
                 }
 
-                // After 45 seconds with zero photos, surface a clear retry option instead of infinite spin
-                if step == 45 && self.photos.isEmpty && self.isViewingCamera {
-                    let sessionText = camera.hasOpenSession ? L("已建立") : L("未建立")
-                    let percentVal = UInt(camera.contentCatalogPercentCompleted)
-                    NSLog("[RawDirect][Camera] watchdog timeout hasOpenSession=%d percent=%lu files=%d", camera.hasOpenSession ? 1 : 0, percentVal, currentFiles.count)
+                // If the USB session itself still hasn't opened after 6s, retry OpenSession once cleanly.
+                if elapsed == 6 && !camera.hasOpenSession && !didRetryUnopenedSession {
+                    didRetryUnopenedSession = true
+                    self.sendOpenSession(to: camera)
+                    continue
+                }
+
+                // Only time out if USB session NEVER opened after 20s.
+                // Once hasOpenSession == true, keep waiting patiently as long as the camera is working!
+                if elapsed == 20 && !camera.hasOpenSession && self.photos.isEmpty && self.isViewingCamera {
                     self.isOpeningSession = false
                     self.isScanning = false
                     self.isCatalogLoading = false
-                    self.errorMessage = LF("相機回應逾時（連線：%@、索引進度：%d%%）。請確認相機 USB 模式為「USB 讀卡器」且螢幕未休眠，或拔線重插再試。", sessionText, Int(percentVal))
+                    self.errorMessage = L("無法與相機建立 USB 連線，請確認相機開機未休眠且 USB 模式設為「USB 讀卡機」。")
+                    return
                 }
             }
         }
@@ -287,28 +334,30 @@ final class CameraConnectionManager: NSObject, ObservableObject {
             rebuildPhotos(from: camera)
         } else {
             isCatalogLoading = true
-            openSessionIfNeeded(for: camera)
-            if sessionWatchdogTask == nil || sessionWatchdogTask?.isCancelled == true {
+            if !camera.hasOpenSession {
+                openSessionIfNeeded(for: camera)
+            } else if sessionWatchdogTask == nil || sessionWatchdogTask?.isCancelled == true {
+                // Session is open (possibly from pre-warm) and watchdog already finished — restart cleanly!
                 startSessionWatchdog(for: camera)
             }
         }
     }
 
-    /// Retries opening the PTP session cleanly if a camera timed out or stalled.
+    /// Retries opening the PTP session cleanly by forcing a CloseSession -> OpenSession cycle
+    /// so stalled Fujifilm/PTP sessions actually recover instead of staying stuck at 0%.
     func retryCameraConnection() {
         guard let camera = connectedCamera else { return }
         errorMessage = nil
         isOpeningSession = false
         isCatalogComplete = false
         isCatalogLoading = true
-        if camera.hasOpenSession {
-            let files = Self.collectCameraFiles(from: camera)
-            if !files.isEmpty {
-                appendCameraItems(files)
-            }
-            startSessionWatchdog(for: camera)
-        } else {
-            openSessionIfNeeded(for: camera)
+        catalogProgress = 0
+        sessionWatchdogTask?.cancel()
+
+        Task { @MainActor [weak self] in
+            guard let self, self.connectedCamera === camera else { return }
+            await self.resetAndReopenSession(for: camera)
+            self.startSessionWatchdog(for: camera)
         }
     }
 
@@ -676,6 +725,7 @@ final class CameraConnectionManager: NSObject, ObservableObject {
         isCatalogLoading = false
         isCatalogComplete = false
         catalogProgress = 0
+        loadingElapsedSeconds = 0
         registeredURLs.removeAll()
         photos = []
         clearFileMappings()
@@ -731,10 +781,12 @@ extension CameraConnectionManager: ICCameraDeviceDelegate {
             self.isOpeningSession = false
             NSLog("[RawDirect][Camera] didOpenSession error=%@", error?.localizedDescription ?? "none")
             if let error {
-                self.sessionWatchdogTask?.cancel()
-                self.isScanning = false
-                self.isCatalogLoading = false
+                // If an early background pre-warm fails before the user even opened the camera grid,
+                // keep the watchdog alive so it automatically retries once Fuji's USB stack settles.
                 if self.isViewingCamera {
+                    self.sessionWatchdogTask?.cancel()
+                    self.isScanning = false
+                    self.isCatalogLoading = false
                     self.errorMessage = LF("無法連接相機，請確認相機已開機且 USB 模式設為「USB 讀卡機」：%@", error.localizedDescription)
                 }
             } else if let camera = device as? ICCameraDevice {
@@ -751,8 +803,11 @@ extension CameraConnectionManager: ICCameraDeviceDelegate {
         Task { @MainActor [weak self] in
             guard let self, self.connectedCamera === device else { return }
             self.isOpeningSession = false
-            self.isScanning = false
-            self.isCatalogLoading = false
+            self.hasOpenedSession = false
+            if !self.isResettingSession {
+                self.isScanning = false
+                self.isCatalogLoading = false
+            }
         }
     }
 

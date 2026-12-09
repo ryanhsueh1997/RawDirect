@@ -1265,6 +1265,53 @@ final class RAWProcessingEngine: @unchecked Sendable {
         }
     }
 
+    /// Batch export / import an external Camera or SD Card photo directly to iPhone Photos.
+    /// - JPEG/HEIC: saves original bytes losslessly (zero re-encode, preserves full EXIF & GPS).
+    /// - RAW: decodes full-res 16-bit RAW into a Display P3 JPEG and saves to Photos.
+    func exportBatchItemToPhotoLibrary(url: URL, isRAW: Bool) async throws {
+        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard status == .authorized || status == .limited else {
+            throw RAWProcessingError.photoLibraryPermissionDenied
+        }
+
+        if isRAW {
+            try await exportFullResolutionJPEG(
+                url: url,
+                parameters: .default,
+                frameOptions: .default
+            )
+            return
+        }
+
+        let rawData: Data
+        if CameraConnectionManager.isCameraURL(url) {
+            rawData = try await CameraConnectionManager.shared.readFileData(for: url)
+        } else if PhotoLibraryManager.isPhotoLibraryURL(url) {
+            rawData = try await PhotoLibraryManager.shared.readFileData(for: url)
+        } else {
+            rawData = try await Task.detached(priority: .userInitiated) {
+                try self.readFileDataCoordinated(url: url)
+            }.value
+        }
+
+        var createdAssetID: String?
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetCreationRequest.forAsset()
+            request.addResource(with: .photo, data: rawData, options: nil)
+            createdAssetID = request.placeholderForCreatedAsset?.localIdentifier
+        }
+
+        let fileName = url.lastPathComponent
+        let savedID = createdAssetID
+        await MainActor.run {
+            RecentExportsStore.shared.recordExport(
+                fromJPEGData: rawData,
+                originalFileName: fileName,
+                assetLocalIdentifier: savedID
+            )
+        }
+    }
+
     // MARK: - Helpers
 
     /// Fast direct read with NSFileCoordinator fallback (prevents filecoordinationd deadlocks on USB-C userfsd).
