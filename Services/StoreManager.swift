@@ -7,14 +7,16 @@ final class StoreManager: ObservableObject {
     static let shared = StoreManager()
 
     enum ProductID {
+        static let monthly = "com.rawdirect.app.pro.monthly"
         static let annual = "com.rawdirect.app.pro.annual"
         static let lifetime = "com.rawdirect.app.pro.lifetime"
-        static let all: [String] = [annual, lifetime]
+        static let all: [String] = [monthly, annual, lifetime]
     }
 
     static let freeExportLimit: Int = 15
 
     @Published private(set) var isPro: Bool = false
+    @Published private(set) var monthlyProduct: Product?
     @Published private(set) var annualProduct: Product?
     @Published private(set) var lifetimeProduct: Product?
     @Published private(set) var isLoadingProducts: Bool = false
@@ -68,6 +70,8 @@ final class StoreManager: ObservableObject {
             let fetched = try await Product.products(for: ProductID.all)
             for product in fetched {
                 switch product.id {
+                case ProductID.monthly:
+                    monthlyProduct = product
                 case ProductID.annual:
                     annualProduct = product
                 case ProductID.lifetime:

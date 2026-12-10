@@ -373,32 +373,37 @@ struct GalleryView: View {
 
                 // Layer 4: Live iPhone Photo Library Grid
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         Text("手機相簿")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.9))
+                            .lineLimit(1)
+                            .layoutPriority(1)
 
                         if photoLibrary.isAuthorized && photoLibrary.totalPhotoCount > 0 {
-                            Text(LF("%d 張", photoLibrary.totalPhotoCount))
+                            Text("\(photoLibrary.totalPhotoCount)")
                                 .font(.system(size: 11.5, weight: .medium, design: .monospaced))
                                 .foregroundStyle(.white.opacity(0.42))
+                                .lineLimit(1)
                         }
 
-                        Spacer()
+                        Spacer(minLength: 4)
 
                         if photoLibrary.isAuthorized {
                             Button {
                                 UISelectionFeedbackGenerator().selectionChanged()
                                 photoLibrary.toggleFavoritesOnly()
                             } label: {
-                                HStack(spacing: 4) {
+                                HStack(spacing: 3.5) {
                                     Image(systemName: photoLibrary.favoritesOnly ? "heart.fill" : "heart")
                                         .font(.system(size: 10.5, weight: .semibold))
                                     Text(L("最愛"))
                                         .font(.system(size: 11, weight: .medium))
+                                        .lineLimit(1)
                                 }
+                                .fixedSize(horizontal: true, vertical: false)
                                 .foregroundStyle(photoLibrary.favoritesOnly ? Color(red: 1.0, green: 0.36, blue: 0.42) : .white.opacity(0.7))
-                                .padding(.horizontal, 9)
+                                .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
                                 .background(
                                     photoLibrary.favoritesOnly ? Color.red.opacity(0.18) : Color.white.opacity(0.08),
@@ -411,14 +416,16 @@ struct GalleryView: View {
                                 UISelectionFeedbackGenerator().selectionChanged()
                                 photoLibrary.toggleSortOrder()
                             } label: {
-                                HStack(spacing: 4) {
+                                HStack(spacing: 3.5) {
                                     Image(systemName: "arrow.up.arrow.down")
                                         .font(.system(size: 10, weight: .semibold))
                                     Text(photoLibrary.newestFirst ? L("最新") : L("最舊"))
                                         .font(.system(size: 11, weight: .medium))
+                                        .lineLimit(1)
                                 }
+                                .fixedSize(horizontal: true, vertical: false)
                                 .foregroundStyle(.white.opacity(0.75))
-                                .padding(.horizontal, 9)
+                                .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
                                 .background(Color.white.opacity(0.08), in: Capsule())
                             }

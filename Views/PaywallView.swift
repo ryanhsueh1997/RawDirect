@@ -9,6 +9,7 @@ struct PaywallView: View {
     private enum PlanOption {
         case lifetime
         case annual
+        case monthly
     }
 
     private let accentOrange = Color(red: 0.98, green: 0.54, blue: 0.20)
@@ -16,25 +17,37 @@ struct PaywallView: View {
     private let bgBottom = Color(red: 0.03, green: 0.03, blue: 0.04)
 
     private var lifetimePriceText: String {
-        store.lifetimeProduct?.displayPrice ?? L("NT$990")
+        store.lifetimeProduct?.displayPrice ?? L("NT$1,490")
     }
 
     private var annualPriceText: String {
-        store.annualProduct?.displayPrice ?? L("NT$490")
+        store.annualProduct?.displayPrice ?? L("NT$590")
+    }
+
+    private var monthlyPriceText: String {
+        store.monthlyProduct?.displayPrice ?? L("NT$90")
     }
 
     private var selectedProduct: Product? {
-        selectedPlan == .lifetime ? store.lifetimeProduct : store.annualProduct
+        switch selectedPlan {
+        case .lifetime: return store.lifetimeProduct
+        case .annual: return store.annualProduct
+        case .monthly: return store.monthlyProduct
+        }
     }
 
     private var ctaTitle: String {
         if store.isPro {
             return L("已解鎖 RawDirect Pro")
         }
-        if selectedPlan == .annual {
+        switch selectedPlan {
+        case .annual:
             return L("開始 7 天免費試用")
+        case .monthly:
+            return LF("月付訂閱・%@", monthlyPriceText)
+        case .lifetime:
+            return LF("一次買斷・%@", lifetimePriceText)
         }
-        return LF("一次買斷・%@", lifetimePriceText)
     }
 
     var body: some View {
@@ -156,6 +169,15 @@ struct PaywallView: View {
                                 periodSuffix: L("/ 年"),
                                 badge: L("7 天免費試用")
                             )
+
+                            planCard(
+                                option: .monthly,
+                                title: L("月付方案"),
+                                subtitle: L("低門檻彈性訂閱，隨時可於系統設定取消"),
+                                price: monthlyPriceText,
+                                periodSuffix: L("/ 月"),
+                                badge: L("彈性月付")
+                            )
                         }
 
                         // Primary CTA Button
@@ -247,7 +269,7 @@ struct PaywallView: View {
         }
         .preferredColorScheme(.dark)
         .task {
-            if store.annualProduct == nil || store.lifetimeProduct == nil {
+            if store.monthlyProduct == nil || store.annualProduct == nil || store.lifetimeProduct == nil {
                 await store.loadProducts()
             }
         }

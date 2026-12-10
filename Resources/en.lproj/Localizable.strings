@@ -333,3 +333,11 @@
 "匯出這 %d 張照片至相簿？" = "Save %d photos to Photos?";
 "匯出 %d 張至相簿" = "Save %d to Photos";
 "JPEG 將無損原檔存入相簿，RAW 將以全解析度 JPEG 匯出至相簿。" = "JPEGs are saved losslessly as originals. RAW files are exported as full-resolution Display P3 JPEGs.";
+"NT$90" = "$2.99";
+"NT$590" = "$19.99";
+"NT$1,490" = "$49.99";
+"月付方案" = "Monthly";
+"低門檻彈性訂閱，隨時可於系統設定取消" = "Flexible monthly access, cancel anytime in Settings";
+"/ 月" = "/ mo";
+"月付訂閱・%@" = "Subscribe Monthly · %@";
+"彈性月付" = "Flexible";
