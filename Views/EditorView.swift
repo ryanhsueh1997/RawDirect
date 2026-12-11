@@ -3,6 +3,7 @@ import SwiftUI
 import UIKit
 
 private enum EditorPanel: String, CaseIterable, Identifiable {
+    case presets = "濾鏡"
     case crop = "裁切"
     case light = "光線"
     case color = "色彩"
@@ -13,6 +14,7 @@ private enum EditorPanel: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .presets: return "camera.filters"
         case .crop: return "crop.rotate"
         case .light: return "sun.max"
         case .color: return "paintpalette"
@@ -23,6 +25,7 @@ private enum EditorPanel: String, CaseIterable, Identifiable {
 
     func hasEdits(in params: EditParameters) -> Bool {
         switch self {
+        case .presets: return false
         case .crop: return params.crop.isModified
         case .light: return params.isLightModified || params.toneCurve.isModified
         case .color: return params.isColorModified || params.hsl.isModified || params.colorGrading.isModified
@@ -202,6 +205,8 @@ struct EditorView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var storeManager = StoreManager.shared
     @StateObject private var presetStore = PresetStore.shared
+    @State private var activePreset: SavedPreset?
+    @State private var presetIntensity: Double = 0.65
     @State private var proxy: LoadedRAWProxy?
     @State private var metadata = PhotoMetadata()
     @State private var liveHistogram = RGBHistogramData.empty
@@ -320,12 +325,7 @@ struct EditorView: View {
         }
         .sheet(isPresented: $isShowingPresetSheet) {
             PresetSheetView(currentParameters: parameters) { preset in
-                parameters.apply(recipe: preset.recipe)
-                isAutoApplied = false
-                isAutoHorizonApplied = false
-                isAutoGeometryApplied = false
-                updatePreview()
-                showToast(LF("已套用「%@」", preset.name))
+                applyPreset(preset, intensity: 0.65)
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
@@ -724,6 +724,8 @@ struct EditorView: View {
         VStack(spacing: 0) {
             Group {
                 switch selectedPanel {
+                case .presets:
+                    presetsInlinePanel
                 case .crop:
                     cropGeometryPanel
                 case .light:
@@ -816,6 +818,241 @@ struct EditorView: View {
                 }
                 .ignoresSafeArea(edges: .bottom)
         )
+    }
+
+    // MARK: - Panel 0: Inline Filters & AI Smart Presets + Live Intensity Slider
+
+    private var presetsInlinePanel: some View {
+        let allPresets = presetStore.smartAIPresets + presetStore.builtInPresets + presetStore.userPresets
+
+        return VStack(spacing: 12) {
+            // Top Row: Active Preset + Intensity % + Manage/Save Button
+            HStack {
+                if let active = activePreset {
+                    HStack(spacing: 6) {
+                        Text(active.name)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
+                        Text("\(Int((presetIntensity * 100).rounded()))%")
+                            .font(.system(size: 12, weight: .medium, design: .monospaced))
+                            .foregroundStyle(accentAmber)
+                    }
+                } else {
+                    Text(L("點選濾鏡套用風格"))
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+
+                Spacer()
+
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    isShowingPresetSheet = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(L("管理預設"))
+                            .font(.system(size: 11.5, weight: .semibold))
+                    }
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.white.opacity(0.1), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+
+            // Live Intensity Slider (0% ... 100%)
+            HStack(spacing: 10) {
+                Text(L("強度"))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.65))
+                Slider(
+                    value: Binding(
+                        get: { presetIntensity },
+                        set: { newVal in
+                            presetIntensity = newVal
+                            if let active = activePreset {
+                                applyPreset(active, intensity: newVal, showNotification: false)
+                            }
+                        }
+                    ),
+                    in: 0.0...1.0
+                )
+                .tint(accentAmber)
+                .disabled(activePreset == nil)
+            }
+            .padding(.horizontal, 16)
+            .opacity(activePreset == nil ? 0.35 : 1.0)
+
+            // Horizontal Filter Cards
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    // Reset / Original Card
+                    Button {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        activePreset = nil
+                        presetIntensity = 0.65
+                        parameters.apply(recipe: ColorRecipe())
+                        parameters.masks = []
+                        selectedMaskID = nil
+                        updatePreview()
+                    } label: {
+                        VStack(spacing: 6) {
+                            Image(systemName: "circle.slash")
+                                .font(.system(size: 18, weight: .medium))
+                                .foregroundStyle(activePreset == nil ? .black : .white.opacity(0.7))
+                            Text(L("原圖"))
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(activePreset == nil ? .black : .white.opacity(0.8))
+                        }
+                        .frame(width: 72, height: 84)
+                        .background(
+                            activePreset == nil ? Color.white : Color.white.opacity(0.08),
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    ForEach(allPresets) { preset in
+                        let isSelected = activePreset?.id == preset.id
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            let defaultStrength = preset.isSmartAI ? 0.65 : 0.85
+                            presetIntensity = defaultStrength
+                            applyPreset(preset, intensity: defaultStrength, showNotification: true)
+                        } label: {
+                            VStack(spacing: 6) {
+                                ZStack(alignment: .topTrailing) {
+                                    Image(systemName: preset.isSmartAI ? "sparkles" : "camera.filters")
+                                        .font(.system(size: 18, weight: .medium))
+                                        .foregroundStyle(isSelected ? .black : (preset.isSmartAI ? accentAmber : .white.opacity(0.8)))
+                                        .frame(width: 34, height: 26)
+                                    if preset.isSmartAI {
+                                        Text("AI")
+                                            .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                                            .foregroundStyle(isSelected ? accentAmber : .black)
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 1)
+                                            .background(isSelected ? Color.black : accentAmber, in: Capsule())
+                                            .offset(x: 12, y: -6)
+                                    }
+                                }
+                                Text(preset.name)
+                                    .font(.system(size: 11.5, weight: .semibold))
+                                    .foregroundStyle(isSelected ? .black : .white.opacity(0.9))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                                    .padding(.horizontal, 6)
+                            }
+                            .frame(width: 86, height: 84)
+                            .background(
+                                isSelected ? Color.white : Color.white.opacity(0.08),
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(preset.isSmartAI && !isSelected ? accentAmber.opacity(0.35) : Color.clear, lineWidth: 0.8)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func applyPreset(_ preset: SavedPreset, intensity: Double, showNotification: Bool = true) {
+        activePreset = preset
+        let s = max(0.0, min(1.0, intensity))
+
+        var scaledRecipe = preset.recipe
+        scaledRecipe.exposure *= s
+        scaledRecipe.contrast *= s
+        scaledRecipe.highlights *= s
+        scaledRecipe.shadows *= s
+        scaledRecipe.whites *= s
+        scaledRecipe.blacks *= s
+        scaledRecipe.temperature *= s
+        scaledRecipe.tint *= s
+        scaledRecipe.vibrance *= s
+        scaledRecipe.saturation *= s
+        scaledRecipe.clarity *= s
+        scaledRecipe.texture *= s
+        scaledRecipe.dehaze *= s
+        scaledRecipe.vignette *= s
+        scaledRecipe.grain *= s
+        scaledRecipe.sharpening *= s
+
+        parameters.apply(recipe: scaledRecipe)
+        isAutoApplied = false
+        isAutoHorizonApplied = false
+        isAutoGeometryApplied = false
+
+        if let aiMasks = preset.aiMasks, !aiMasks.isEmpty {
+            let avgLuma = proxy.map { RAWProcessingEngine.shared.measureAverageLuminance(for: $0.baseImage) } ?? 0.45
+            let lumaFactor = max(0.65, min(1.20, 0.65 + (avgLuma - 0.20) * 1.10))
+
+            let freshMasks: [MaskParameters] = aiMasks.map { template in
+                var copy = template
+                copy.id = UUID()
+                let bgScale = copy.invert ? (s * lumaFactor) : s
+                copy.exposure = max(-0.50, copy.exposure * bgScale)
+                copy.highlights *= s
+                copy.shadows *= s
+                copy.contrast *= s
+                copy.temperature *= s
+                copy.saturation *= s
+                for ch in HSLColorChannel.allCases {
+                    var adj = copy.hsl[ch]
+                    adj.hue *= s
+                    adj.saturation *= s
+                    adj.luminance *= s
+                    copy.hsl[ch] = adj
+                }
+                return copy
+            }
+            parameters.masks = freshMasks
+            selectedMaskID = freshMasks.first?.id
+            isShowingMaskOverlay = false
+
+            if let currentProxy = proxy, currentProxy.cachedSubjectMask == nil {
+                if showNotification {
+                    showToast(L("AI 正在偵測主體並套用分層濾鏡…"))
+                }
+                let baseImage = currentProxy.baseImage
+                Task.detached(priority: .userInitiated) {
+                    let matte = RAWProcessingEngine.shared.generateSubjectMask(for: baseImage)
+                    await MainActor.run {
+                        proxy?.cachedSubjectMask = matte
+                        updatePreview()
+                        if showNotification {
+                            if matte != nil {
+                                showToast(LF("已套用 AI「%@」（已建立主體＋背景雙層遮色片）", preset.name))
+                            } else {
+                                showToast(LF("已套用「%@」（未偵測到明顯主體，可於遮色片手動調整）", preset.name))
+                            }
+                        }
+                    }
+                }
+            } else {
+                updatePreview()
+                if showNotification {
+                    showToast(LF("已套用 AI「%@」（已建立主體＋背景雙層遮色片）", preset.name))
+                }
+            }
+        } else {
+            updatePreview()
+            if showNotification {
+                showToast(LF("已套用「%@」", preset.name))
+            }
+        }
     }
 
     // MARK: - Panel 1: Pro Crop & Lightroom-Style Geometry + Guided Upright (裁切 | 幾何)

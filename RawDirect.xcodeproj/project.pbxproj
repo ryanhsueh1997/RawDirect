@@ -25,6 +25,7 @@
 		A9C85DDDFE09468E66B56621 /* ExportSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E40EE920EB0BF6C5F0E20C18 /* ExportSheetView.swift */; };
 		AA75F47E66D16E5209E43C7D /* RAWProcessingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4292EB3188D57804511D36C4 /* RAWProcessingEngine.swift */; };
 		B53BC633F40CC321BD266066 /* GalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41759B5AC48B85E8148B21A6 /* GalleryView.swift */; };
+		C65AB4CA859C024F4BD16F71 /* LayoutCollageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41E69D6A3A7BB73C41BD6C3E /* LayoutCollageView.swift */; };
 		C8D34284F90A1113D68A54C7 /* PhotoLibraryManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FA606546474245D8FB5D444 /* PhotoLibraryManager.swift */; };
 		C936B561F9645BCBFD8FE5C6 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AFECBF4378BE4218E91D7072 /* Localizable.strings */; };
 		CB641A05DB81BBA635B23A84 /* RawDirectApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC495EA879C07A3E9875EB1B /* RawDirectApp.swift */; };
@@ -56,6 +57,7 @@
 		3BD05FB92C9102772AB4C81D /* RAWPhotoItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAWPhotoItem.swift; sourceTree = "<group>"; };
 		3FA606546474245D8FB5D444 /* PhotoLibraryManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryManager.swift; sourceTree = "<group>"; };
 		41759B5AC48B85E8148B21A6 /* GalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryView.swift; sourceTree = "<group>"; };
+		41E69D6A3A7BB73C41BD6C3E /* LayoutCollageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutCollageView.swift; sourceTree = "<group>"; };
 		4292EB3188D57804511D36C4 /* RAWProcessingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAWProcessingEngine.swift; sourceTree = "<group>"; };
 		46068B77FA1664DD47C2280C /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		5D96B7E126A7029FEE430C29 /* RawDirect.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = RawDirect.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -105,6 +107,7 @@
 				C3FE535C56FCCE1048093275 /* EditorView.swift */,
 				E40EE920EB0BF6C5F0E20C18 /* ExportSheetView.swift */,
 				41759B5AC48B85E8148B21A6 /* GalleryView.swift */,
+				41E69D6A3A7BB73C41BD6C3E /* LayoutCollageView.swift */,
 				ED1B3CD2C5045240D8CCB98A /* MetalImageView.swift */,
 				2076D379B4AA49DB9E756837 /* PaywallView.swift */,
 				8090EF5B493EDA7BD5B4A1D0 /* PhotoInfoSheet.swift */,
@@ -277,6 +280,7 @@
 				492B2F2E3E6610D2C9E1B590 /* ExternalStorageManager.swift in Sources */,
 				B53BC633F40CC321BD266066 /* GalleryView.swift in Sources */,
 				322A74AD2F9F0D88380A91E3 /* L10n.swift in Sources */,
+				C65AB4CA859C024F4BD16F71 /* LayoutCollageView.swift in Sources */,
 				CC43918FEFA53442E7EFE42A /* MetalColorGradingKernel.swift in Sources */,
 				A7092EA4812B1111E6E3AE08 /* MetalImageView.swift in Sources */,
 				9B089BDA3B527373BEBA6FDD /* PaywallView.swift in Sources */,
@@ -370,7 +374,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 65B457Q44U;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -391,7 +395,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -514,7 +518,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 65B457Q44U;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -529,7 +533,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

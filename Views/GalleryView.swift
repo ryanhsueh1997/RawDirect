@@ -34,6 +34,7 @@ struct GalleryView: View {
     @StateObject private var storeManager = StoreManager.shared
     @State private var isShowingFolderPicker = false
     @State private var isShowingPaywall = false
+    @State private var isShowingLayoutCollage = false
     @State private var navigationPath = NavigationPath()
 
     // Independent filter states for Home (iPhone Photos) vs External (Camera / SD Card)
@@ -302,6 +303,9 @@ struct GalleryView: View {
             .sheet(isPresented: $isShowingPaywall) {
                 PaywallView()
             }
+            .fullScreenCover(isPresented: $isShowingLayoutCollage) {
+                LayoutCollageView()
+            }
         }
     }
 
@@ -328,6 +332,26 @@ struct GalleryView: View {
                         .foregroundStyle(.white)
 
                     Spacer()
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        isShowingLayoutCollage = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "rectangle.split.1x2")
+                                .font(.system(size: 10.5, weight: .semibold))
+                            Text(L("排版"))
+                                .font(.system(size: 11.5, weight: .semibold))
+                        }
+                        .foregroundStyle(.white.opacity(0.9))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Color.white.opacity(0.09), in: Capsule())
+                        .overlay(
+                            Capsule().stroke(Color.white.opacity(0.15), lineWidth: 0.6)
+                        )
+                    }
+                    .buttonStyle(.plain)
 
                     Button {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()

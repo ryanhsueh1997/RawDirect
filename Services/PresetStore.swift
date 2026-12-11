@@ -27,9 +27,15 @@ struct ColorRecipe: Equatable, Codable, Sendable {
 struct SavedPreset: Identifiable, Codable, Equatable, Sendable {
     let id: UUID
     var name: String
+    var subtitle: String? = nil
     let createdAt: Date
     let recipe: ColorRecipe
+    var aiMasks: [MaskParameters]? = nil
     var isBuiltIn: Bool = false
+
+    var isSmartAI: Bool {
+        !(aiMasks ?? []).isEmpty
+    }
 }
 
 @MainActor
@@ -43,6 +49,14 @@ final class PresetStore: ObservableObject {
 
     private init() {
         loadUserPresets()
+    }
+
+    var smartAIPresets: [SavedPreset] {
+        [
+            Self.makeMoodyCafeAIPreset(),
+            Self.makeUrbanPopAIPreset(),
+            Self.makeAiryPortraitAIPreset()
+        ]
     }
 
     var builtInPresets: [SavedPreset] {
@@ -94,6 +108,131 @@ final class PresetStore: ObservableObject {
         if let encoded = try? JSONEncoder().encode(userPresets) {
             UserDefaults.standard.set(encoded, forKey: Self.storageKey)
         }
+    }
+
+    // MARK: - AI Smart Layered Presets (Subject + Inverted Background Auto-Masking)
+
+    private static func makeMoodyCafeAIPreset() -> SavedPreset {
+        var bgMask = MaskParameters()
+        bgMask.type = .subject
+        bgMask.invert = true
+        bgMask.feather = 15
+        bgMask.exposure = -0.32
+        bgMask.highlights = -22
+        bgMask.shadows = -20
+        bgMask.saturation = -18
+        bgMask.temperature = -2
+
+        var subjectHSL = HSLParameters.neutral
+        subjectHSL[.red] = HSLChannelAdjustment(hue: 0, saturation: 14, luminance: -2)
+        subjectHSL[.orange] = HSLChannelAdjustment(hue: -2, saturation: 12, luminance: -4)
+        subjectHSL[.yellow] = HSLChannelAdjustment(hue: -3, saturation: 6, luminance: -2)
+        subjectHSL[.green] = HSLChannelAdjustment(hue: -3, saturation: 8, luminance: -4)
+
+        var subjectMask = MaskParameters()
+        subjectMask.type = .subject
+        subjectMask.invert = false
+        subjectMask.feather = 15
+        subjectMask.exposure = 0.04
+        subjectMask.contrast = 14
+        subjectMask.highlights = -6
+        subjectMask.temperature = 0
+        subjectMask.saturation = 4
+        subjectMask.hsl = subjectHSL
+
+        let recipe = ColorRecipe(
+            exposure: -0.30,
+            contrast: 24,
+            highlights: -30,
+            shadows: -28,
+            whites: 6,
+            blacks: -24,
+            clarity: 10,
+            vignette: -20
+        )
+
+        return SavedPreset(
+            id: UUID(uuidString: "22222222-2222-2222-2222-222222222201")!,
+            name: L("暗黑美食"),
+            subtitle: L("AI 自動壓暗背景去雜色，提亮食物與咖啡暖光"),
+            createdAt: .distantPast,
+            recipe: recipe,
+            aiMasks: [bgMask, subjectMask],
+            isBuiltIn: true
+        )
+    }
+
+    private static func makeUrbanPopAIPreset() -> SavedPreset {
+        var bgMask = MaskParameters()
+        bgMask.type = .subject
+        bgMask.invert = true
+        bgMask.feather = 55
+        bgMask.exposure = -0.35
+        bgMask.contrast = 8
+        bgMask.saturation = -55
+        bgMask.temperature = -6
+
+        var subjectMask = MaskParameters()
+        subjectMask.type = .subject
+        subjectMask.invert = false
+        subjectMask.feather = 36
+        subjectMask.exposure = 0.08
+        subjectMask.contrast = 12
+        subjectMask.saturation = 14
+
+        let recipe = ColorRecipe(
+            contrast: 14,
+            highlights: -18,
+            blacks: -6,
+            clarity: 8,
+            vignette: -14
+        )
+
+        return SavedPreset(
+            id: UUID(uuidString: "22222222-2222-2222-2222-222222222202")!,
+            name: L("街拍留色"),
+            subtitle: L("AI 背景轉冷灰低飽和，主角色彩立體跳出"),
+            createdAt: .distantPast,
+            recipe: recipe,
+            aiMasks: [bgMask, subjectMask],
+            isBuiltIn: true
+        )
+    }
+
+    private static func makeAiryPortraitAIPreset() -> SavedPreset {
+        var bgMask = MaskParameters()
+        bgMask.type = .subject
+        bgMask.invert = true
+        bgMask.feather = 40
+        bgMask.exposure = -0.22
+        bgMask.contrast = -12
+        bgMask.saturation = -18
+
+        var subjectMask = MaskParameters()
+        subjectMask.type = .subject
+        subjectMask.invert = false
+        subjectMask.feather = 32
+        subjectMask.exposure = 0.20
+        subjectMask.shadows = 18
+        subjectMask.temperature = 6
+        subjectMask.saturation = 4
+
+        let recipe = ColorRecipe(
+            highlights: -20,
+            shadows: 22,
+            vibrance: 6,
+            clarity: -6
+        )
+
+        return SavedPreset(
+            id: UUID(uuidString: "22222222-2222-2222-2222-222222222203")!,
+            name: L("柔光人像"),
+            subtitle: L("AI 柔化背景反差，人物膚色通透自然"),
+            createdAt: .distantPast,
+            recipe: recipe,
+            aiMasks: [bgMask, subjectMask],
+            isBuiltIn: true
+        )
     }
 
     // MARK: - Tasteful Built-In Starter Looks

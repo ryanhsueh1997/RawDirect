@@ -431,7 +431,7 @@ final class RAWProcessingEngine: @unchecked Sendable {
                     .cropped(to: lockedExtent)
             }
 
-            let blurRadius = Float(featherNorm * Double(max(w, h)) * 0.015)
+            let blurRadius = Float(featherNorm * Double(max(w, h)) * 0.0025)
             if blurRadius > 0.3 {
                 let blur = CIFilter.gaussianBlur()
                 blur.inputImage = aligned.clampedToExtent()
@@ -1489,6 +1489,30 @@ final class RAWProcessingEngine: @unchecked Sendable {
 
     /// Lightroom-style one-tap Auto Enhance: analyzes luminance percentiles, dynamic range,
     /// white-balance cast, and saturation (< 1ms on GPU) and returns editable EditParameters.
+    /// Fast scene-brightness probe (0.0 = pitch black, 1.0 = pure white) used to scale AI Smart Presets naturally.
+    func measureAverageLuminance(for baseImage: CIImage) -> Double {
+        let extent = baseImage.extent
+        guard !extent.isEmpty, !extent.isInfinite else { return 0.45 }
+        let filter = CIFilter.areaAverage()
+        filter.inputImage = baseImage
+        filter.extent = extent
+        guard let output = filter.outputImage else { return 0.45 }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let srgb = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        ciContext.render(
+            output,
+            toBitmap: &pixel,
+            rowBytes: 4,
+            bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+            format: .RGBA8,
+            colorSpace: srgb
+        )
+        let r = Double(pixel[0]) / 255.0
+        let g = Double(pixel[1]) / 255.0
+        let b = Double(pixel[2]) / 255.0
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+
     func computeAutoParameters(for baseImage: CIImage) -> EditParameters {
         let extent = baseImage.extent
         guard !extent.isEmpty, !extent.isInfinite, extent.width > 0, extent.height > 0 else {

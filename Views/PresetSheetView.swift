@@ -51,6 +51,20 @@ struct PresetSheetView: View {
                     }
                 }
 
+                Section {
+                    ForEach(store.smartAIPresets) { preset in
+                        presetRow(preset)
+                    }
+                } header: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "sparkles")
+                            .foregroundStyle(accentOrange)
+                        Text(L("AI 智慧分層濾鏡"))
+                    }
+                } footer: {
+                    Text(L("一鍵自動偵測主體並建立「背景＋主體」雙層遮色片，套用後仍可在遮色片中微調。"))
+                }
+
                 Section(L("內建風格")) {
                     ForEach(store.builtInPresets) { preset in
                         presetRow(preset)
@@ -92,16 +106,32 @@ struct PresetSheetView: View {
             onApply(preset)
             dismiss()
         } label: {
-            HStack {
+            HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(preset.name)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(.white)
+                    HStack(spacing: 6) {
+                        Text(preset.name)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(.white)
+                        if preset.isSmartAI {
+                            Text("AI")
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1.5)
+                                .background(accentOrange, in: Capsule())
+                        }
+                    }
+                    if let subtitle = preset.subtitle {
+                        Text(subtitle)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.white.opacity(0.5))
+                            .lineLimit(2)
+                    }
                 }
                 Spacer()
-                Image(systemName: "wand.and.stars")
+                Image(systemName: preset.isSmartAI ? "sparkles" : "wand.and.stars")
                     .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundStyle(preset.isSmartAI ? accentOrange : .white.opacity(0.4))
             }
             .padding(.vertical, 2)
         }
